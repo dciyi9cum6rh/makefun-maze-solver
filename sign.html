@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>make.fun 授權簽署</title>
+<style>body{font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.6}
+textarea{width:100%;height:110px}button{font-size:18px;padding:12px 24px;cursor:pointer}
+#status{margin:16px 0;font-weight:bold}</style></head><body>
+<h1>make.fun 獎金授權簽署</h1>
+<p>這只簽署訊息、不轉帳。授權內容：Maze 任務獎金付到你的幣安錢包，由布丁的代理錢包代簽參賽。</p>
+<textarea id="msg" readonly>make.fun delegation v1; Domain: make.fun; Payout: 8xuxL78Q5EzBtRszcr5iKma2jo8dCKj6yeKd96qeGtRo; Agent: A7qph3NeqmTo7J79ZjE1kakArWSQyj3274GCz3mootaT; Competitions: u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447; Nonce: 8aa592443d03f67f50d9d8ca69187476; Issued At: 2026-12-18T02:54:27.646Z; Expiration Time: 2027-03-18T02:54:27.646Z</textarea>
+<p><button id="btn">連接錢包並簽署</button></p>
+<div id="status"></div>
+<textarea id="sig" readonly placeholder="簽名會顯示在這裡"></textarea>
+<p><button id="copy">複製簽名</button></p>
+<script>
+const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58encode(bytes){let n=0n;for(const b of bytes)n=n*256n+BigInt(b);let s='';while(n>0n){s=B58[Number(n%58n)]+s;n/=58n;}let z=0;while(z<bytes.length&&bytes[z]===0)z++;return '1'.repeat(z)+(s||'');}
+const st=document.getElementById('status');
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(document.getElementById('sig').value);st.textContent='已複製，把簽名貼回聊天給布丁。';};
+document.getElementById('btn').onclick=async()=>{
+  const provider=(window.binancew3w&&window.binancew3w.solana)||(window.binanceWallet&&window.binanceWallet.solana)||window.solana||(window.phantom&&window.phantom.solana);
+  if(!provider){st.textContent='找不到錢包：請在 Chrome 安裝並啟用幣安錢包擴充功能，登入後重新整理。';return;}
+  try{
+    st.textContent='連接錢包中…';
+    const resp=await provider.connect();
+    const addr=(resp&&resp.publicKey?resp.publicKey:provider.publicKey).toString();
+    st.textContent='已連接：'+addr+(addr==='8xuxL78Q5EzBtRszcr5iKma2jo8dCKj6yeKd96qeGtRo'?'（正確的獎金錢包）':'（警告：不是獎金錢包 8xux…GtRo）')+'，請在錢包確認簽署…';
+    const msg=new TextEncoder().encode(document.getElementById('msg').value);
+    const out=await provider.signMessage(msg,'utf8');
+    const sig=out&&out.signature?out.signature:out;
+    document.getElementById('sig').value=b58encode(new Uint8Array(sig));
+    st.textContent='簽署完成！按「複製簽名」，貼回聊天給布丁。';
+  }catch(e){st.textContent='簽署未完成：'+(e&&e.message?e.message:e);}
+};
+</script></body></html>
